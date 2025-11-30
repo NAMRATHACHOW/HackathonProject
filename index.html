@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Donation Tracking System</title>
+
+<style>
+body{font-family:Arial;margin:0;background:#f4f4f4;}
+header{background:#4CAF50;color:white;text-align:center;padding:15px;font-size:22px;font-weight:bold;}
+.container{width:90%;max-width:800px;margin:20px auto;background:white;padding:20px;border-radius:10px;}
+input,select{padding:10px;width:100%;margin-top:10px;border-radius:5px;border:1px solid #ccc;}
+button{padding:12px;width:100%;margin-top:15px;border:none;border-radius:5px;background:#4CAF50;color:white;font-size:16px;cursor:pointer;}
+button:hover{background:#45a049;}
+.hidden{display:none;}
+.role-btn{width:90%;padding:15px;margin:10px;font-size:18px;border:none;border-radius:10px;color:white;cursor:pointer;}
+#r1{background:#FF9800;} #r2{background:#2196F3;} #r3{background:#4CAF50;}
+.status-box{background:#e8ffe8;padding:15px;border-left:5px solid:#4CAF50;margin-top:20px;border-radius:5px;}
+#map{height:350px;background:#ddd;margin-top:15px;border-radius:10px;}
+</style>
+</head>
+<body>
+
+<header>📦 Donation Tracking System</header>
+
+<div class="container">
+
+<!-- SIGNUP PAGE -->
+<div id="signupPage">
+<h2>Create Account</h2>
+
+<label>Email</label>
+<input id="suEmail" type="email" placeholder="Enter Email" required>
+
+<label>Username</label>
+<input id="suName" placeholder="Enter Username" required>
+
+<label>Password</label>
+<input id="suPass" type="password" placeholder="Create Password" minlength="6" required>
+
+<label>Phone Number</label>
+<input id="suPhone" type="tel" placeholder="Enter Phone Number" maxlength="10" required>
+
+<button onclick="signup()">Sign Up</button>
+</div>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="hidden">
+<h2>Login</h2>
+<input id="loginName" placeholder="Username">
+<input id="loginPass" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+</div>
+
+<!-- ROLE SELECTION -->
+<div id="rolePage" class="hidden">
+<h2>Select Your Role</h2>
+<button class="role-btn" id="r1" onclick="setRole('Donor')">Donor</button>
+<button class="role-btn" id="r2" onclick="setRole('Delivery Person')">Delivery Person</button>
+<button class="role-btn" id="r3" onclick="setRole('Receptor')">Receptor</button>
+</div>
+
+<!-- MAIN TRACKING PAGE -->
+<div id="mainPage" class="hidden">
+<h2>Tracking Dashboard</h2>
+
+<p><strong>Logged in as:</strong> <span id="roleDisplay"></span></p>
+
+<label>Donor Location</label>
+<input id="donor">
+
+<label>Delivery Person Name</label>
+<input id="delivery">
+
+<label>Receiver Location</label>
+<input id="receiver">
+
+<label>Delivery Status</label>
+<select id="progress">
+<option>Pending</option>
+<option>Picked Up</option>
+<option>On The Way</option>
+<option>Near Destination</option>
+<option>Delivered</option>
+</select>
+
+<button onclick="updateTrack()">Update Status</button>
+
+<!-- LOGOUT BUTTON -->
+<button style="background:red;margin-top:20px;" onclick="logout()">Logout</button>
+
+<div id="output" class="status-box hidden"></div>
+
+<h3>Tracking Map</h3>
+<div id="map"></div>
+</div>
+
+<!-- LOGOUT PAGE -->
+<div id="logoutPage" class="hidden">
+<h2>🔐 You Have Logged Out</h2>
+<p style="text-align:center;">Thank you for contributing! 💚</p>
+<button onclick="restart()">Go to Login</button>
+</div>
+
+</div>
+
+<!-- MAP SCRIPT -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<script>
+let map, donorMarker, receiverMarker, routeLine;
+
+// SIGNUP FUNCTION
+function signup(){
+    if(!suEmail.value || !suName.value || !suPass.value || !suPhone.value){
+        alert("⚠ Please fill all fields!");
+        return;
+    }
+
+    if(suPass.value.length < 6){
+        alert("🔐 Password must be at least 6 characters!");
+        return;
+    }
+
+    if(suPhone.value.length !== 10 || isNaN(suPhone.value)){
+        alert("📞 Enter a valid 10-digit phone number!");
+        return;
+    }
+
+    // Save in local storage
+    localStorage.email = suEmail.value;
+    localStorage.username = suName.value;
+    localStorage.password = suPass.value;
+    localStorage.phone = suPhone.value;
+
+    alert("🎉 Account Created Successfully!");
+    swap("signupPage", "loginPage");
+}
+
+// LOGIN FUNCTION
+function login(){
+if(loginName.value===localStorage.username && loginPass.value===localStorage.password){
+swap("loginPage","rolePage");
+}else alert("Incorrect Login!");
+}
+
+function setRole(r){
+localStorage.role = r;
+swap("rolePage","mainPage");
+roleDisplay.innerText = r;
+initializeMap();
+}
+
+// PAGE SWITCH FUNCTION
+function swap(hide,show){
+document.getElementById(hide).classList.add("hidden");
+document.getElementById(show).classList.remove("hidden");
+}
+
+// LOGOUT
+function logout(){
+swap("mainPage","logoutPage");
+}
+
+// Restart to login
+function restart(){
+swap("logoutPage","loginPage");
+}
+
+// MAP
+function initializeMap(){
+map = L.map('map').setView([16.5062,80.6480], 10);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+}
+
+// Update Status Function
+function updateTrack(){
+const donor=document.getElementById('donor').value;
+const delivery=document.getElementById('delivery').value;
+const receiver=document.getElementById('receiver').value;
+const status=document.getElementById('progress').value;
+
+output.innerHTML = `
+<strong>Donor:</strong> ${donor}<br>
+<strong>Delivery Person:</strong> ${delivery}<br>
+<strong>Receiver:</strong> ${receiver}<br>
+<strong>Status:</strong> ${status}
+`;
+output.classList.remove("hidden");
+
+// static coordinates
+const places={"Vijayawada":[16.5062,80.6480],"Guntur":[16.3067,80.4365],"Hyderabad":[17.3850,78.4867],"Amaravati":[16.5400,80.5150]};
+let donorC=places[donor]||[16.5062,80.6480];
+let receiverC=places[receiver]||[16.3067,80.4365];
+
+if(donorMarker)map.removeLayer(donorMarker);
+if(receiverMarker)map.removeLayer(receiverMarker);
+if(routeLine)map.removeLayer(routeLine);
+
+donorMarker=L.marker(donorC).addTo(map).bindPopup("Donor");
+receiverMarker=L.marker(receiverC).addTo(map).bindPopup("Receiver");
+routeLine=L.polyline([donorC,receiverC],{weight:5}).addTo(map);
+map.fitBounds([donorC,receiverC]);
+}
+</script>
+
+</body>
+</html>
